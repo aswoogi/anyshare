@@ -1,5 +1,25 @@
 # Implementation History
 
+- **Version**: v1.6
+- **Date**: 2026-12-10
+- **Changes**: Supabase 무료 티어 Sleep 방지용 Keep-Alive API 및 Vercel Cron 자동 스케줄링 구축
+
+---
+
+## 1. 개요 및 변경 배경
+- Supabase 무료 티어(Free Tier)는 7일간 DB 활동이 없으면 자동으로 일시 중지(Sleep) 상태에 진입합니다.
+- 클라이언트(안드로이드 PWA)의 백그라운드 실행 제약에 의존하지 않고, 서버 측에서 매일 1회 자동으로 초경량 DB 쿼리를 발생시켜 365일 활성 상태를 유지하도록 개선하였습니다.
+
+## 2. 세부 구현 사항
+1. **Keep-Alive API 엔드포인트 (`app/api/keep-alive/route.ts`)**:
+   - Cloudflare Pages 호환을 위해 `export const runtime = 'edge';` 및 `export const dynamic = 'force-dynamic';` 적용.
+   - `items` 테이블에 `HEAD` 전용 초경량 쿼리(`select('id', { count: 'exact', head: true })`)를 실행하여 데이터 노출 없이 PostgreSQL 활성 상태만 갱신.
+   - `Cache-Control: no-store` 헤더로 응답 캐싱 방지, 선택적 `CRON_SECRET` 인증 지원.
+2. **Vercel Cron 스케줄러 (`vercel.json`)**:
+   - 매일 00:00 UTC (한국시간 오전 9시)에 `/api/keep-alive`를 자동 호출하도록 `"0 0 * * *"` 크론 등록.
+
+---
+
 - **Version**: v1.5
 - **Date**: 2026-10-21
 - **Changes**: 이미지 파일 인라인 썸네일 미리보기 & 전체화면 라이트박스(Lightbox) 뷰어 구현
